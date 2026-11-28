@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use axfs_vfs::{VfsError, VfsNodeType, VfsResult};
+use axfs_vfs::{VfsError, VfsNodeType, VfsOps, VfsResult};
 
 use crate::*;
 
@@ -133,4 +133,23 @@ fn test_ramfs() {
     assert_eq!(root.remove("./foo//.//f3"), Ok(()));
     assert_eq!(root.remove("./foo"), Ok(()));
     assert!(ramfs.root_dir_node().get_entries().is_empty());
+}
+
+#[test]
+fn test_rename_preserves_file_contents_and_open_inode() {
+    let fs = RamFileSystem::new();
+    let root = fs.root_dir();
+    root.create("old", VfsNodeType::File).unwrap();
+    let open_file = root.clone().lookup("old").unwrap();
+    open_file.write_at(0, b"hello").unwrap();
+
+    root.rename("old", "new").unwrap();
+
+    assert_eq!(root.clone().lookup("old").err(), Some(VfsError::NotFound));
+    let renamed = root.clone().lookup("new").unwrap();
+    assert!(Arc::ptr_eq(&renamed, &open_file));
+    let mut content = [0; 5];
+    renamed.read_at(0, &mut content).unwrap();
+    assert_eq!(&content, b"hello");
+    assert_eq!(root.rename("new", "new"), Ok(()));
 }

@@ -4,7 +4,10 @@
 #[cfg(feature = "axstd")]
 use axstd::println;
 
+const GREEN: &str = "\x1b[1;32m";
+const RESET: &str = "\x1b[0m";
+
 #[cfg_attr(feature = "axstd", no_mangle)]
 fn main() {
-    println!("[WithColor]: Hello, Arceos!");
+    println!("{GREEN}[WithColor]{RESET}: Hello, Arceos!");
 }
